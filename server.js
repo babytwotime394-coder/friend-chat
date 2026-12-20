@@ -5,7 +5,14 @@ const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
 
+let history = []; // последние 100 сообщений в памяти
+
 const server = http.createServer((req, res) => {
+  if (req.url === '/ping') {
+    res.writeHead(200);
+    res.end('pong');
+    return;
+  }
   if (req.url === '/' || req.url === '/index.html') {
     const file = path.join(__dirname, 'index.html');
     fs.readFile(file, (err, data) => {
@@ -24,7 +31,6 @@ const server = http.createServer((req, res) => {
 });
 
 const wss = new WebSocketServer({ server });
-
 const clients = new Map(); // ws -> nick
 
 function broadcast(data) {
@@ -44,13 +50,21 @@ wss.on('connection', (ws) => {
       clients.set(ws, nick);
       broadcast({ type: 'system', text: `${nick} зашёл в чат` });
       broadcast({ type: 'users', users: [...clients.values()] });
+
+      // отправить историю
+      ws.send(JSON.stringify({ type: 'history', messages: history }));
     }
 
     if (data.type === 'message') {
       const nick = clients.get(ws) || 'Аноним';
       const text = String(data.text || '').slice(0, 500);
       if (!text.trim()) return;
-      broadcast({ type: 'message', nick, text, time: Date.now() });
+
+      const msg = { type: 'message', nick, text, time: Date.now() };
+      history.push(msg);
+      if (history.length > 100) history.shift();
+
+      broadcast(msg);
     }
   });
 
@@ -65,10 +79,5 @@ wss.on('connection', (ws) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Сервер запущен: http://localhost:${PORT}`);
-});process.on('uncaughtException', (err) => {
-  console.error('Uncaught:', err);
-});
-process.on('unhandledRejection', (err) => {
-  console.error('Unhandled:', err);
+  console.log(`Светограм запущен: http://localhost:${PORT}`);
 });
