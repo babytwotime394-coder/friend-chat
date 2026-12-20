@@ -5,39 +5,64 @@
   <title>Светограм</title>
   <style>
     * { box-sizing: border-box; }
+    :root {
+      --bg: #0e1621;
+      --panel: #17212b;
+      --panel-2: #202b36;
+      --input: #242f3d;
+      --text: #e9edef;
+      --muted: #8696a0;
+      --accent: #2b5278;
+      --accent-2: #5eb5f7;
+      --bubble: #182533;
+      --bubble-own: #2b5278;
+    }
+    body.light {
+      --bg: #ffffff;
+      --panel: #f0f2f5;
+      --panel-2: #e4e6eb;
+      --input: #ffffff;
+      --text: #111111;
+      --muted: #6b7280;
+      --accent: #2b5278;
+      --accent-2: #2b5278;
+      --bubble: #ffffff;
+      --bubble-own: #d9fdd3;
+    }
     html, body {
       margin: 0; height: 100%;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
-      background: #0e1621; color: #e9edef; overflow: hidden;
+      background: var(--bg); color: var(--text); overflow: hidden;
     }
 
     #app {
       display: grid;
-      grid-template-columns: 330px 1fr 280px;
+      grid-template-columns: 330px 1fr 300px;
       height: 100vh;
       max-width: 1600px;
       margin: 0 auto;
-      background: #0e1621;
+      background: var(--bg);
     }
 
     #sidebar {
-      background: #17212b;
-      border-right: 1px solid #0e1621;
+      background: var(--panel);
+      border-right: 1px solid var(--bg);
       display: flex; flex-direction: column; min-width: 0;
+      position: relative;
     }
     #topBar {
       display: flex; align-items: center; gap: 8px;
-      padding: 8px 10px; border-bottom: 1px solid #0e1621;
+      padding: 8px 10px; border-bottom: 1px solid var(--bg);
     }
     #menuBtn {
       width: 36px; height: 36px; border-radius: 50%;
-      border: none; background: transparent; color: #8696a0;
+      border: none; background: transparent; color: var(--muted);
       font-size: 18px; cursor: pointer;
     }
-    #menuBtn:hover { background: #202b36; }
+    #menuBtn:hover { background: var(--panel-2); }
     #search {
       flex: 1; padding: 8px 14px; border-radius: 20px; border: none;
-      background: #242f3d; color: #e9edef; outline: none; font-size: 14px;
+      background: var(--input); color: var(--text); outline: none; font-size: 14px;
     }
     #chatList { flex: 1; overflow-y: auto; }
 
@@ -45,8 +70,8 @@
       display: flex; align-items: center; gap: 10px;
       padding: 8px 10px; cursor: pointer;
     }
-    .chatItem:hover { background: #202b36; }
-    .chatItem.active { background: #2b5278; }
+    .chatItem:hover { background: var(--panel-2); }
+    .chatItem.active { background: var(--accent); }
 
     .avatar {
       width: 46px; height: 46px; border-radius: 50%;
@@ -61,10 +86,10 @@
       font-size: 15px; font-weight: 500;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .chatTime { font-size: 12px; color: #8696a0; flex-shrink: 0; }
+    .chatTime { font-size: 12px; color: var(--muted); flex-shrink: 0; }
     .chatBottomRow { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 2px; }
     .chatLast {
-      font-size: 13px; color: #8696a0;
+      font-size: 13px; color: var(--muted);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
 
@@ -72,28 +97,30 @@
 
     #chatHeader {
       display: flex; align-items: center; gap: 12px;
-      padding: 8px 16px; background: #17212b;
-      border-bottom: 1px solid #0e1621;
+      padding: 8px 16px; background: var(--panel);
+      border-bottom: 1px solid var(--bg);
     }
     #chatHeader .avatar { width: 40px; height: 40px; font-size: 16px; }
     #chatHeader .info { flex: 1; min-width: 0; }
     #chatHeader .name { font-size: 15px; font-weight: 600; }
-    #chatHeader .status { font-size: 13px; color: #8696a0; }
+    #chatHeader .status { font-size: 13px; color: var(--muted); }
     #chatHeader .actions { display: flex; gap: 4px; }
     #chatHeader .actions button {
       width: 34px; height: 34px; border-radius: 50%; border: none;
-      background: transparent; color: #8696a0; font-size: 17px; cursor: pointer;
+      background: transparent; color: var(--muted); font-size: 17px; cursor: pointer;
     }
-    #chatHeader .actions button:hover { background: #202b36; }
+    #chatHeader .actions button:hover { background: var(--panel-2); }
 
     #messages {
       flex: 1; overflow-y: auto; padding: 16px 20px;
       display: flex; flex-direction: column; gap: 6px;
-      background: #0e1621;
+      background: var(--bg);
+      background-size: cover;
+      background-position: center;
     }
 
     .system {
-      align-self: center; font-size: 12px; color: #8696a0;
+      align-self: center; font-size: 12px; color: var(--muted);
       background: rgba(255,255,255,0.05);
       padding: 4px 12px; border-radius: 12px;
     }
@@ -102,106 +129,136 @@
     .msgRow.own { align-self: flex-end; align-items: flex-end; }
     .msgRow.other { align-self: flex-start; }
     .msgRow.other .msgNick {
-      font-size: 13px; color: #5eb5f7; font-weight: 600; margin-bottom: 2px;
+      font-size: 13px; color: var(--accent-2); font-weight: 600; margin-bottom: 2px;
     }
 
     .bubble {
       padding: 7px 11px 6px; border-radius: 12px; font-size: 14.5px;
       line-height: 1.35; word-wrap: break-word;
-      background: #182533; color: #e9edef;
+      background: var(--bubble); color: var(--text);
     }
-    .msgRow.own .bubble { background: #2b5278; }
+    .msgRow.own .bubble { background: var(--bubble-own); }
 
     .meta {
       display: flex; align-items: center; justify-content: flex-end;
-      gap: 4px; margin-top: 2px; font-size: 11px; color: #8696a0;
+      gap: 4px; margin-top: 2px; font-size: 11px; color: var(--muted);
     }
-    .ticks { color: #5eb5f7; font-size: 11px; }
+    .ticks { color: var(--accent-2); font-size: 11px; }
 
     #inputArea {
       display: flex; align-items: center; gap: 8px;
-      padding: 8px 16px; background: #17212b;
-      border-top: 1px solid #0e1621;
+      padding: 8px 16px; background: var(--panel);
+      border-top: 1px solid var(--bg);
     }
     #inputArea .iconBtn {
       width: 36px; height: 36px; border-radius: 50%; border: none;
-      background: transparent; color: #8696a0; font-size: 20px; cursor: pointer;
+      background: transparent; color: var(--muted); font-size: 20px; cursor: pointer;
     }
-    #inputArea .iconBtn:hover { background: #202b36; }
+    #inputArea .iconBtn:hover { background: var(--panel-2); }
     #msgInput {
       flex: 1; padding: 10px 16px; border: none; border-radius: 20px;
-      background: #242f3d; color: #e9edef; outline: none; font-size: 15px;
+      background: var(--input); color: var(--text); outline: none; font-size: 15px;
     }
     #sendBtn {
       width: 40px; height: 40px; border-radius: 50%; border: none;
-      background: transparent; color: #5eb5f7; font-size: 20px; cursor: pointer;
+      background: transparent; color: var(--accent-2); font-size: 20px; cursor: pointer;
     }
     #sendBtn:disabled { opacity: 0.4; cursor: default; }
 
     #profilePanel {
-      background: #17212b;
-      border-left: 1px solid #0e1621;
+      background: var(--panel);
+      border-left: 1px solid var(--bg);
       display: flex; flex-direction: column;
       overflow-y: auto; min-width: 0;
     }
-    #profileHeader {
-      padding: 16px; display: flex; justify-content: flex-end;
-    }
+    #profileHeader { padding: 16px; display: flex; justify-content: flex-end; }
     #closeProfile {
       width: 32px; height: 32px; border-radius: 50%; border: none;
-      background: transparent; color: #8696a0; font-size: 18px; cursor: pointer;
+      background: transparent; color: var(--muted); font-size: 18px; cursor: pointer;
     }
-    #closeProfile:hover { background: #202b36; }
+    #closeProfile:hover { background: var(--panel-2); }
     #profileMain {
       display: flex; flex-direction: column; align-items: center;
-      padding: 0 16px 16px;
-      border-bottom: 1px solid #0e1621;
+      padding: 0 16px 16px; border-bottom: 1px solid var(--bg);
     }
     #profileAvatar {
       width: 80px; height: 80px; border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
       font-weight: bold; font-size: 30px; color: #fff;
-      background: #2b5278;
-      background-size: cover; background-position: center;
+      background: var(--accent); background-size: cover; background-position: center;
       margin-bottom: 10px;
     }
     #profileNick { font-size: 18px; font-weight: 600; }
-    #profileStatus { font-size: 13px; color: #8696a0; margin-top: 2px; }
-
-    .profileSection {
-      padding: 12px 16px;
-      border-bottom: 1px solid #0e1621;
-    }
-    .profileSection .label { font-size: 13px; color: #8696a0; margin-bottom: 4px; }
-    .profileSection .value { font-size: 14px; }
+    #profileStatus { font-size: 13px; color: var(--muted); margin-top: 2px; }
 
     .profileBtnRow {
       display: flex; gap: 8px; padding: 12px 16px;
-      border-bottom: 1px solid #0e1621;
+      border-bottom: 1px solid var(--bg);
     }
     .profileBtnRow button {
       flex: 1; padding: 8px 0; border-radius: 8px; border: none;
-      background: #242f3d; color: #e9edef; font-size: 13px; cursor: pointer;
+      background: var(--panel-2); color: var(--text); font-size: 13px; cursor: pointer;
     }
+
+    .profileSection { padding: 12px 16px; border-bottom: 1px solid var(--bg); }
+    .profileSection .label { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+    .profileSection .value { font-size: 14px; }
+
+    #sideMenu {
+      position: absolute; left: 0; top: 0; bottom: 0; width: 260px;
+      background: var(--panel); z-index: 15;
+      transform: translateX(-100%); transition: transform 0.2s;
+      display: flex; flex-direction: column;
+      border-right: 1px solid var(--bg);
+    }
+    #sideMenu.open { transform: translateX(0); }
+    #sideMenuHeader { padding: 16px; border-bottom: 1px solid var(--bg); }
+    #sideMenuAvatar {
+      width: 60px; height: 60px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: bold; font-size: 22px; color: #fff;
+      background: var(--accent); background-size: cover; background-position: center;
+      margin-bottom: 8px;
+    }
+    #sideMenuNick { font-size: 16px; font-weight: 600; }
+    #sideMenuStatus { font-size: 12px; color: var(--accent-2); margin-top: 2px; }
+    .menuItem {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px; cursor: pointer; font-size: 14px;
+    }
+    .menuItem:hover { background: var(--panel-2); }
+    .menuItem .icon { width: 22px; text-align: center; }
+
+    .switch {
+      margin-left: auto; width: 36px; height: 20px; border-radius: 10px;
+      background: var(--panel-2); position: relative; cursor: pointer;
+    }
+    .switch::after {
+      content: ''; position: absolute; top: 2px; left: 2px;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: #fff; transition: left 0.2s;
+    }
+    .switch.on { background: var(--accent-2); }
+    .switch.on::after { left: 18px; }
 
     #nickModal {
       position: fixed; inset: 0; background: rgba(0,0,0,0.75);
       display: flex; justify-content: center; align-items: center; z-index: 20;
     }
     #nickBox {
-      background: #17212b; padding: 24px; border-radius: 14px;
-      width: 360px; text-align: center; border: 1px solid #2a3942;
+      background: var(--panel); padding: 24px; border-radius: 14px;
+      width: 360px; text-align: center; border: 1px solid var(--panel-2);
     }
     #nickBox h2 { margin: 0 0 14px; font-size: 20px; }
     #nickBox input {
       width: 100%; padding: 10px 14px; margin: 6px 0;
-      border-radius: 10px; border: 1px solid #2a3942;
-      background: #0e1621; color: #e9edef; outline: none; font-size: 15px;
+      border-radius: 10px; border: 1px solid var(--panel-2);
+      background: var(--bg); color: var(--text); outline: none; font-size: 15px;
     }
     .btnRow { display: flex; gap: 8px; margin-top: 8px; }
     .btnRow button {
       flex: 1; padding: 10px; border: none; border-radius: 10px;
-      background: #2b5278; color: #fff; cursor: pointer; font-size: 14px;
+      background: var(--accent); color: #fff; cursor: pointer; font-size: 14px;
     }
     #authError { color: #ff6b6b; font-size: 13px; min-height: 18px; margin-top: 6px; }
   </style>
@@ -214,6 +271,23 @@
         <input id="search" placeholder="Поиск">
       </div>
       <div id="chatList"></div>
+
+      <div id="sideMenu">
+        <div id="sideMenuHeader">
+          <div id="sideMenuAvatar">С</div>
+          <div id="sideMenuNick">—</div>
+          <div id="sideMenuStatus">Установить статус</div>
+        </div>
+        <div class="menuItem" data-action="profile"><span class="icon">👤</span> Мой профиль</div>
+        <div class="menuItem" data-action="favorites"><span class="icon">🔖</span> Избранное</div>
+        <div class="menuItem" data-action="contacts"><span class="icon">👥</span> Контакты</div>
+        <div class="menuItem" data-action="calls"><span class="icon">📞</span> Звонки</div>
+        <div class="menuItem" data-action="settings"><span class="icon">⚙</span> Настройки</div>
+        <div class="menuItem" id="themeToggleItem">
+          <span class="icon">🌙</span> Ночной режим
+          <div class="switch on" id="themeSwitch"></div>
+        </div>
+      </div>
     </div>
 
     <div id="chatArea">
@@ -233,7 +307,7 @@
       <div id="messages"></div>
 
       <div id="inputArea">
-        <button class="iconBtn" title="Прикрепить">📎</button>
+        <button class="iconBtn" id="wallpaperBtn" title="Сменить обои">🖼</button>
         <input id="msgInput" placeholder="Сообщение" disabled>
         <button id="sendBtn" disabled>➤</button>
       </div>
@@ -249,22 +323,18 @@
         <div id="profileStatus">в сети</div>
       </div>
 
+      <div class="profileBtnRow">
+        <button id="myAvatarBtn">Установить фото</button>
+        <button id="logoutBtn">Выйти</button>
+      </div>
+
       <div class="profileSection">
         <div class="label">О себе</div>
         <div class="value">—</div>
       </div>
       <div class="profileSection">
-        <div class="label">Юзернейм</div>
+        <div class="label">Имя пользователя</div>
         <div class="value" id="profileUsername">@—</div>
-      </div>
-      <div class="profileSection">
-        <div class="label">Почта</div>
-        <div class="value">скрыта</div>
-      </div>
-
-      <div class="profileBtnRow">
-        <button id="myAvatarBtn">Сменить аватар</button>
-        <button id="logoutBtn">Выйти</button>
       </div>
     </div>
   </div>
@@ -272,14 +342,13 @@
   <div id="nickModal">
     <div id="nickBox">
       <h2>Вход в Светограм</h2>
-      <input id="loginInput" placeholder="Почта или @юзернейм">
+      <input id="loginInput" placeholder="Юзернейм">
       <input id="passInput" type="password" placeholder="Пароль">
 
       <hr style="border-color:#2a3942;margin:14px 0 8px">
       <div style="font-size:13px;color:#8696a0;margin-bottom:6px">Регистрация</div>
 
-      <input id="nickInput" placeholder="Юзернейм (ник в чате)">
-      <input id="emailInput" placeholder="Почта">
+      <input id="nickInput" placeholder="Юзернейм">
       <input id="regPassInput" type="password" placeholder="Пароль">
 
       <input id="avatarInput" type="file" accept="image/*" style="display:none">
@@ -296,6 +365,8 @@
       <div id="authError"></div>
     </div>
   </div>
+
+  <input id="wallpaperInput" type="file" accept="image/*" style="display:none">
 
   <script>
     let ws = null;
@@ -314,7 +385,6 @@
     const loginInput = document.getElementById('loginInput');
     const passInput = document.getElementById('passInput');
     const nickInput = document.getElementById('nickInput');
-    const emailInput = document.getElementById('emailInput');
     const regPassInput = document.getElementById('regPassInput');
     const loginBtn = document.getElementById('loginBtn');
     const registerBtn = document.getElementById('registerBtn');
@@ -331,6 +401,14 @@
     const profileAvatar = document.getElementById('profileAvatar');
     const profileNick = document.getElementById('profileNick');
     const profileUsername = document.getElementById('profileUsername');
+    const menuBtn = document.getElementById('menuBtn');
+    const sideMenu = document.getElementById('sideMenu');
+    const sideMenuAvatar = document.getElementById('sideMenuAvatar');
+    const sideMenuNick = document.getElementById('sideMenuNick');
+    const themeToggleItem = document.getElementById('themeToggleItem');
+    const themeSwitch = document.getElementById('themeSwitch');
+    const wallpaperBtn = document.getElementById('wallpaperBtn');
+    const wallpaperInput = document.getElementById('wallpaperInput');
 
     function avatarColor(name) {
       const colors = ['#e57373','#f06292','#ba68c8','#9575cd','#7986cb','#64b5f6','#4fc3f7','#4db6ac','#81c784','#ffb74d'];
@@ -364,7 +442,7 @@
 
       const common = document.createElement('div');
       common.className = 'chatItem' + (activeChat === 'general' ? ' active' : '');
-      common.innerHTML = `<div class="avatar" style="background:#2b5278">С</div>
+      common.innerHTML = `<div class="avatar" style="background:var(--accent)">С</div>
         <div class="chatMeta">
           <div class="chatTopRow">
             <div class="chatName">Общий чат</div>
@@ -376,6 +454,16 @@
         </div>`;
       common.onclick = () => openChat('general');
       chatListEl.appendChild(common);
+
+      const fav = document.createElement('div');
+      fav.className = 'chatItem' + (activeChat === 'fav:' + nick ? ' active' : '');
+      fav.innerHTML = `<div class="avatar" style="background:#5eb5f7">🔖</div>
+        <div class="chatMeta">
+          <div class="chatTopRow"><div class="chatName">Избранное</div></div>
+          <div class="chatBottomRow"><div class="chatLast">твои сохранённые сообщения</div></div>
+        </div>`;
+      fav.onclick = () => openFavorites();
+      chatListEl.appendChild(fav);
 
       users
         .filter(u => u.nick !== nick && u.nick.toLowerCase().includes(q))
@@ -454,7 +542,7 @@
       if (chatKey === 'general') {
         headerName.textContent = 'Общий чат';
         headerAvatar.style.backgroundImage = '';
-        headerAvatar.style.background = '#2b5278';
+        headerAvatar.style.background = 'var(--accent)';
         headerAvatar.textContent = 'С';
       } else {
         headerName.textContent = title || 'Личный чат';
@@ -471,155 +559,13 @@
       }
       renderMessages(chatKey);
       renderChats();
+      sideMenu.classList.remove('open');
     }
 
-    function connect() {
-      ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
-      ws.onopen = () => {
-        const savedToken = localStorage.getItem('svetogram_token');
-        if (savedToken) {
-          token = savedToken;
-          ws.send(JSON.stringify({ type: 'resume', token }));
-        } else {
-          nickModal.style.display = 'flex';
-        }
-      };
-
-      ws.onmessage = (e) => {
-        const data = JSON.parse(e.data);
-
-        if (data.type === 'auth_ok') {
-          nick = data.nick;
-          token = data.token;
-          localStorage.setItem('svetogram_token', token);
-          localStorage.setItem('svetogram_nick', nick);
-          nickModal.style.display = 'none';
-          msgInput.disabled = false;
-          sendBtn.disabled = false;
-          ws.send(JSON.stringify({ type: 'join', nick }));
-          msgInput.focus();
-          profileNick.textContent = nick;
-          profileUsername.textContent = '@' + nick.toLowerCase();
-          profileAvatar.textContent = nick[0].toUpperCase();
-        }
-
-        if (data.type === 'auth_error') {
-          authError.textContent = data.text;
-          localStorage.removeItem('svetogram_token');
-          localStorage.removeItem('svetogram_nick');
-          nickModal.style.display = 'flex';
-        }
-
-        if (data.type === 'message') {
-          if (!histories[data.chat]) histories[data.chat] = [];
-          histories[data.chat].push(data);
-          if (data.chat === activeChat) renderMessages(activeChat);
-          renderChats();
-        }
-
-        if (data.type === 'system') {
-          if (!histories[data.chat]) histories[data.chat] = [];
-          histories[data.chat].push({ type: 'system', text: data.text });
-          if (data.chat === activeChat) renderMessages(activeChat);
-        }
-
-        if (data.type === 'users') {
-          users = data.users;
-          renderChats();
-          const me = users.find(u => u.nick === nick);
-          if (me && me.avatar) {
-            profileAvatar.style.backgroundImage = `url(${me.avatar})`;
-            profileAvatar.textContent = '';
-          } else if (nick) {
-            profileAvatar.style.backgroundImage = '';
-            profileAvatar.style.background = avatarColor(nick);
-            profileAvatar.textContent = nick[0].toUpperCase();
-          }
-        }
-
-        if (data.type === 'history') {
-          histories[data.chat] = data.messages;
-          if (data.chat === activeChat) renderMessages(activeChat);
-          renderChats();
-        }
-      };
-
-      ws.onclose = () => {
-        addSystem('Соединение потеряно');
-        msgInput.disabled = true;
-        sendBtn.disabled = true;
-      };
-    }
-
-    function sendMessage() {
-      const text = msgInput.value.trim();
-      if (!text || !ws) return;
-      ws.send(JSON.stringify({ type: 'message', chat: activeChat, text }));
-      msgInput.value = '';
-      msgInput.focus();
-    }
-
-    loginBtn.onclick = () => {
-      authError.textContent = '';
-      const login = loginInput.value.trim();
-      const pass = passInput.value;
-      if (!login || !pass) { authError.textContent = 'Введи почту/юзернейм и пароль'; return; }
-      ws.send(JSON.stringify({ type: 'login', login, pass }));
-    };
-
-    registerBtn.onclick = () => {
-      authError.textContent = '';
-      const n = nickInput.value.trim();
-      const e = emailInput.value.trim();
-      const p = regPassInput.value;
-      if (!n || !e || !p) { authError.textContent = 'Заполни юзернейм, почту и пароль'; return; }
-      const msg = { type: 'register', nick: n, email: e, pass: p };
-      if (pendingAvatar) msg.avatar = pendingAvatar;
-      ws.send(JSON.stringify(msg));
-    };
-
-    logoutBtn.onclick = () => {
-      localStorage.removeItem('svetogram_token');
-      localStorage.removeItem('svetogram_nick');
-      location.reload();
-    };
-
-    pickAvatarBtn.onclick = () => avatarInput.click();
-    myAvatarBtn.onclick = () => avatarInput.click();
-
-    avatarInput.onchange = () => {
-      const file = avatarInput.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          canvas.width = 128;
-          canvas.height = 128;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, 128, 128);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-
-          if (nick) {
-            ws.send(JSON.stringify({ type: 'set_avatar', avatar: dataUrl }));
-          } else {
-            pendingAvatar = dataUrl;
-            avatarPreview.style.display = 'block';
-            avatarPreview.style.backgroundImage = `url(${dataUrl})`;
-          }
-          avatarInput.value = '';
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
-    };
-
-    sendBtn.onclick = sendMessage;
-    msgInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendMessage(); });
-    searchEl.addEventListener('input', renderChats);
-
-    connect();
-  </script>
-</body>
-</html>
+    function openFavorites() {
+      activeChat = 'fav:' + nick;
+      headerName.textContent = 'Избранное';
+      headerAvatar.style.backgroundImage = '';
+      headerAvatar.style.background = '#5eb5f7';
+      headerAvatar.textContent = '🔖';
+      ws.send(JSON.stringify({ type: '

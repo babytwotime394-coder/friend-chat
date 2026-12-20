@@ -9,7 +9,7 @@ const ACCOUNTS_FILE = path.join(__dirname, 'accounts.json');
 
 let history = [];
 let online = new Map(); // ws -> username
-const accounts = new Map(); // username -> { email, passHash, avatar }
+const accounts = new Map(); // username -> { passHash, avatar }
 const sessions = new Map(); // token -> username
 
 function loadAccounts() {
@@ -55,8 +55,8 @@ function dmKey(a, b) {
 function findUsernameByLogin(login) {
   const l = String(login || '').trim().toLowerCase();
   if (!l) return null;
-  for (const [nick, acc] of accounts.entries()) {
-    if (nick.toLowerCase() === l || (acc.email && acc.email.toLowerCase() === l)) return nick;
+  for (const [nick] of accounts.entries()) {
+    if (nick.toLowerCase() === l) return nick;
   }
   return null;
 }
@@ -82,19 +82,12 @@ wss.on('connection', (ws) => {
 
     if (data.type === 'register') {
       const nick = String(data.nick || '').trim().slice(0, 20);
-      const email = String(data.email || '').trim().slice(0, 100);
       const pass = String(data.pass || '');
       if (nick.length < 2) return ws.send(JSON.stringify({ type: 'auth_error', text: 'Юзернейм слишком короткий' }));
-      if (!email.includes('@')) return ws.send(JSON.stringify({ type: 'auth_error', text: 'Некорректная почта' }));
       if (pass.length < 3) return ws.send(JSON.stringify({ type: 'auth_error', text: 'Пароль минимум 3 символа' }));
-
       if (accounts.has(nick)) return ws.send(JSON.stringify({ type: 'auth_error', text: 'Юзернейм занят' }));
-      for (const acc of accounts.values()) {
-        if (acc.email && acc.email.toLowerCase() === email.toLowerCase())
-          return ws.send(JSON.stringify({ type: 'auth_error', text: 'Почта уже используется' }));
-      }
 
-      accounts.set(nick, { email, passHash: hash(pass), avatar: data.avatar || null });
+      accounts.set(nick, { passHash: hash(pass), avatar: data.avatar || null });
       saveAccounts();
 
       const token = crypto.randomBytes(16).toString('hex');
@@ -134,6 +127,11 @@ wss.on('connection', (ws) => {
         chat: 'general',
         messages: history.filter(m => m.chat === 'general').slice(-100)
       }));
+      ws.send(JSON.stringify({
+        type: 'history',
+        chat: 'fav:' + nick,
+        messages: history.filter(m => m.chat === 'fav:' + nick).slice(-100)
+      }));
       return;
     }
 
@@ -149,6 +147,8 @@ wss.on('connection', (ws) => {
 
       if (chat === 'general') {
         broadcastAll(msg);
+      } else if (chat.startsWith('fav:')) {
+        ws.send(JSON.stringify(msg));
       } else {
         const recipients = new Set(chat.replace('dm:', '').split('|'));
         for (const [sock, n] of online.entries()) {
@@ -162,6 +162,17 @@ wss.on('connection', (ws) => {
       const to = String(data.to || '');
       if (!from || !to || from === to) return;
       const chat = dmKey(from, to);
+      ws.send(JSON.stringify({
+        type: 'history',
+        chat,
+        messages: history.filter(m => m.chat === chat).slice(-100)
+      }));
+    }
+
+    if (data.type === 'open_fav') {
+      const nick = online.get(ws);
+      if (!nick) return;
+      const chat = 'fav:' + nick;
       ws.send(JSON.stringify({
         type: 'history',
         chat,
