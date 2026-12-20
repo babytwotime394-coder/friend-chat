@@ -37,13 +37,15 @@
 
     #app {
       display: grid;
-      grid-template-columns: 330px 1fr 300px;
+      grid-template-columns: 330px 1fr;
       height: 100vh;
       max-width: 1600px;
       margin: 0 auto;
       background: var(--bg);
+      position: relative;
     }
 
+    /* ===== ЛЕВАЯ ПАНЕЛЬ ===== */
     #sidebar {
       background: var(--panel);
       border-right: 1px solid var(--bg);
@@ -57,7 +59,7 @@
     #menuBtn {
       width: 36px; height: 36px; border-radius: 50%;
       border: none; background: transparent; color: var(--muted);
-      font-size: 18px; cursor: pointer;
+      font-size: 18px; cursor: pointer; z-index: 2;
     }
     #menuBtn:hover { background: var(--panel-2); }
     #search {
@@ -93,7 +95,47 @@
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
 
-    #chatArea { display: flex; flex-direction: column; min-width: 0; }
+    /* ===== МЕНЮ (выезжает поверх левой панели) ===== */
+    #sideMenu {
+      position: absolute; left: 0; top: 0; bottom: 0; width: 280px;
+      background: var(--panel); z-index: 30;
+      transform: translateX(-100%); transition: transform 0.2s;
+      display: flex; flex-direction: column;
+      border-right: 1px solid var(--bg);
+      box-shadow: 2px 0 12px rgba(0,0,0,0.35);
+    }
+    #sideMenu.open { transform: translateX(0); }
+    #sideMenuHeader { padding: 16px; border-bottom: 1px solid var(--bg); }
+    #sideMenuAvatar {
+      width: 60px; height: 60px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: bold; font-size: 22px; color: #fff;
+      background: var(--accent); background-size: cover; background-position: center;
+      margin-bottom: 8px;
+    }
+    #sideMenuNick { font-size: 16px; font-weight: 600; }
+    #sideMenuStatus { font-size: 12px; color: var(--accent-2); margin-top: 2px; }
+    .menuItem {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px; cursor: pointer; font-size: 14px;
+    }
+    .menuItem:hover { background: var(--panel-2); }
+    .menuItem .icon { width: 22px; text-align: center; }
+
+    .switch {
+      margin-left: auto; width: 36px; height: 20px; border-radius: 10px;
+      background: var(--panel-2); position: relative; cursor: pointer;
+    }
+    .switch::after {
+      content: ''; position: absolute; top: 2px; left: 2px;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: #fff; transition: left 0.2s;
+    }
+    .switch.on { background: var(--accent-2); }
+    .switch.on::after { left: 18px; }
+
+    /* ===== ЦЕНТР ===== */
+    #chatArea { display: flex; flex-direction: column; min-width: 0; position: relative; }
 
     #chatHeader {
       display: flex; align-items: center; gap: 12px;
@@ -165,13 +207,21 @@
     }
     #sendBtn:disabled { opacity: 0.4; cursor: default; }
 
-    #profilePanel {
-      background: var(--panel);
-      border-left: 1px solid var(--bg);
-      display: flex; flex-direction: column;
-      overflow-y: auto; min-width: 0;
+    /* ===== ПРОФИЛЬ (отдельное окно поверх центра) ===== */
+    #profileOverlay {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.5);
+      display: none; justify-content: center; align-items: center;
+      z-index: 40;
     }
-    #profileHeader { padding: 16px; display: flex; justify-content: flex-end; }
+    #profileOverlay.open { display: flex; }
+    #profileCard {
+      width: 360px; background: var(--panel);
+      border-radius: 14px; border: 1px solid var(--panel-2);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    #profileCardHeader {
+      display: flex; justify-content: flex-end; padding: 10px;
+    }
     #closeProfile {
       width: 32px; height: 32px; border-radius: 50%; border: none;
       background: transparent; color: var(--muted); font-size: 18px; cursor: pointer;
@@ -182,9 +232,9 @@
       padding: 0 16px 16px; border-bottom: 1px solid var(--bg);
     }
     #profileAvatar {
-      width: 80px; height: 80px; border-radius: 50%;
+      width: 90px; height: 90px; border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
-      font-weight: bold; font-size: 30px; color: #fff;
+      font-weight: bold; font-size: 32px; color: #fff;
       background: var(--accent); background-size: cover; background-position: center;
       margin-bottom: 10px;
     }
@@ -196,54 +246,19 @@
       border-bottom: 1px solid var(--bg);
     }
     .profileBtnRow button {
-      flex: 1; padding: 8px 0; border-radius: 8px; border: none;
+      flex: 1; padding: 10px 0; border-radius: 8px; border: none;
       background: var(--panel-2); color: var(--text); font-size: 13px; cursor: pointer;
     }
+    .profileBtnRow button:hover { background: var(--accent); color: #fff; }
 
     .profileSection { padding: 12px 16px; border-bottom: 1px solid var(--bg); }
     .profileSection .label { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
     .profileSection .value { font-size: 14px; }
 
-    #sideMenu {
-      position: absolute; left: 0; top: 0; bottom: 0; width: 260px;
-      background: var(--panel); z-index: 15;
-      transform: translateX(-100%); transition: transform 0.2s;
-      display: flex; flex-direction: column;
-      border-right: 1px solid var(--bg);
-    }
-    #sideMenu.open { transform: translateX(0); }
-    #sideMenuHeader { padding: 16px; border-bottom: 1px solid var(--bg); }
-    #sideMenuAvatar {
-      width: 60px; height: 60px; border-radius: 50%;
-      display: flex; align-items: center; justify-content: center;
-      font-weight: bold; font-size: 22px; color: #fff;
-      background: var(--accent); background-size: cover; background-position: center;
-      margin-bottom: 8px;
-    }
-    #sideMenuNick { font-size: 16px; font-weight: 600; }
-    #sideMenuStatus { font-size: 12px; color: var(--accent-2); margin-top: 2px; }
-    .menuItem {
-      display: flex; align-items: center; gap: 12px;
-      padding: 12px 16px; cursor: pointer; font-size: 14px;
-    }
-    .menuItem:hover { background: var(--panel-2); }
-    .menuItem .icon { width: 22px; text-align: center; }
-
-    .switch {
-      margin-left: auto; width: 36px; height: 20px; border-radius: 10px;
-      background: var(--panel-2); position: relative; cursor: pointer;
-    }
-    .switch::after {
-      content: ''; position: absolute; top: 2px; left: 2px;
-      width: 16px; height: 16px; border-radius: 50%;
-      background: #fff; transition: left 0.2s;
-    }
-    .switch.on { background: var(--accent-2); }
-    .switch.on::after { left: 18px; }
-
+    /* ===== МОДАЛКА ВХОДА ===== */
     #nickModal {
       position: fixed; inset: 0; background: rgba(0,0,0,0.75);
-      display: flex; justify-content: center; align-items: center; z-index: 20;
+      display: flex; justify-content: center; align-items: center; z-index: 50;
     }
     #nickBox {
       background: var(--panel); padding: 24px; border-radius: 14px;
@@ -267,7 +282,7 @@
   <div id="app">
     <div id="sidebar">
       <div id="topBar">
-        <button id="menuBtn">☰</button>
+        <button id="menuBtn" title="Меню">☰</button>
         <input id="search" placeholder="Поиск">
       </div>
       <div id="chatList"></div>
@@ -311,30 +326,32 @@
         <input id="msgInput" placeholder="Сообщение" disabled>
         <button id="sendBtn" disabled>➤</button>
       </div>
-    </div>
 
-    <div id="profilePanel">
-      <div id="profileHeader">
-        <button id="closeProfile">✕</button>
-      </div>
-      <div id="profileMain">
-        <div id="profileAvatar">С</div>
-        <div id="profileNick">Светограм</div>
-        <div id="profileStatus">в сети</div>
-      </div>
+      <div id="profileOverlay">
+        <div id="profileCard">
+          <div id="profileCardHeader">
+            <button id="closeProfile">✕</button>
+          </div>
+          <div id="profileMain">
+            <div id="profileAvatar">С</div>
+            <div id="profileNick">Светограм</div>
+            <div id="profileStatus">в сети</div>
+          </div>
 
-      <div class="profileBtnRow">
-        <button id="myAvatarBtn">Установить фото</button>
-        <button id="logoutBtn">Выйти</button>
-      </div>
+          <div class="profileBtnRow">
+            <button id="myAvatarBtn">Установить фото</button>
+            <button id="logoutBtn">Выйти</button>
+          </div>
 
-      <div class="profileSection">
-        <div class="label">О себе</div>
-        <div class="value">—</div>
-      </div>
-      <div class="profileSection">
-        <div class="label">Имя пользователя</div>
-        <div class="value" id="profileUsername">@—</div>
+          <div class="profileSection">
+            <div class="label">О себе</div>
+            <div class="value">—</div>
+          </div>
+          <div class="profileSection">
+            <div class="label">Имя пользователя</div>
+            <div class="value" id="profileUsername">@—</div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -409,6 +426,9 @@
     const themeSwitch = document.getElementById('themeSwitch');
     const wallpaperBtn = document.getElementById('wallpaperBtn');
     const wallpaperInput = document.getElementById('wallpaperInput');
+    const profileOverlay = document.getElementById('profileOverlay');
+    const closeProfile = document.getElementById('closeProfile');
+    const openProfileBtn = document.getElementById('openProfileBtn');
 
     function avatarColor(name) {
       const colors = ['#e57373','#f06292','#ba68c8','#9575cd','#7986cb','#64b5f6','#4fc3f7','#4db6ac','#81c784','#ffb74d'];
@@ -418,18 +438,14 @@
     }
 
     function dmKey(a, b) { return 'dm:' + [a, b].sort().join('|'); }
-
-    function getUserByNick(nickname) {
-      return users.find(u => u.nick === nickname);
-    }
+    function getUserByNick(nickname) { return users.find(u => u.nick === nickname); }
 
     function makeAvatarEl(nickname) {
       const u = getUserByNick(nickname);
       const div = document.createElement('div');
       div.className = 'avatar';
-      if (u && u.avatar) {
-        div.style.backgroundImage = `url(${u.avatar})`;
-      } else {
+      if (u && u.avatar) div.style.backgroundImage = `url(${u.avatar})`;
+      else {
         div.style.background = avatarColor(nickname);
         div.textContent = (nickname[0] || '?').toUpperCase();
       }
@@ -444,13 +460,8 @@
       common.className = 'chatItem' + (activeChat === 'general' ? ' active' : '');
       common.innerHTML = `<div class="avatar" style="background:var(--accent)">С</div>
         <div class="chatMeta">
-          <div class="chatTopRow">
-            <div class="chatName">Общий чат</div>
-            <div class="chatTime">сейчас</div>
-          </div>
-          <div class="chatBottomRow">
-            <div class="chatLast">все участники</div>
-          </div>
+          <div class="chatTopRow"><div class="chatName">Общий чат</div><div class="chatTime">сейчас</div></div>
+          <div class="chatBottomRow"><div class="chatLast">все участники</div></div>
         </div>`;
       common.onclick = () => openChat('general');
       chatListEl.appendChild(common);
@@ -465,27 +476,19 @@
       fav.onclick = () => openFavorites();
       chatListEl.appendChild(fav);
 
-      users
-        .filter(u => u.nick !== nick && u.nick.toLowerCase().includes(q))
-        .forEach(u => {
-          const key = dmKey(nick, u.nick);
-          const row = document.createElement('div');
-          row.className = 'chatItem' + (activeChat === key ? ' active' : '');
-          const av = makeAvatarEl(u.nick);
-          const meta = document.createElement('div');
-          meta.className = 'chatMeta';
-          meta.innerHTML = `<div class="chatTopRow">
-              <div class="chatName">${u.nick}</div>
-              <div class="chatTime">в сети</div>
-            </div>
-            <div class="chatBottomRow">
-              <div class="chatLast">в сети</div>
-            </div>`;
-          row.appendChild(av);
-          row.appendChild(meta);
-          row.onclick = () => openChat(key, u.nick);
-          chatListEl.appendChild(row);
-        });
+      users.filter(u => u.nick !== nick && u.nick.toLowerCase().includes(q)).forEach(u => {
+        const key = dmKey(nick, u.nick);
+        const row = document.createElement('div');
+        row.className = 'chatItem' + (activeChat === key ? ' active' : '');
+        row.appendChild(makeAvatarEl(u.nick));
+        const meta = document.createElement('div');
+        meta.className = 'chatMeta';
+        meta.innerHTML = `<div class="chatTopRow"><div class="chatName">${u.nick}</div><div class="chatTime">в сети</div></div>
+          <div class="chatBottomRow"><div class="chatLast">в сети</div></div>`;
+        row.appendChild(meta);
+        row.onclick = () => openChat(key, u.nick);
+        chatListEl.appendChild(row);
+      });
 
       onlineStatus.textContent = 'онлайн: ' + users.length;
     }
@@ -530,8 +533,7 @@
 
     function renderMessages(chatKey) {
       messagesEl.innerHTML = '';
-      const list = histories[chatKey] || [];
-      list.forEach(m => {
+      (histories[chatKey] || []).forEach(m => {
         if (m.type === 'system') addSystem(m.text);
         else addMessage({ text: m.text, from: m.from, own: m.from === nick, time: m.time });
       });
@@ -568,4 +570,252 @@
       headerAvatar.style.backgroundImage = '';
       headerAvatar.style.background = '#5eb5f7';
       headerAvatar.textContent = '🔖';
-      ws.send(JSON.stringify({ type: '
+      ws.send(JSON.stringify({ type: 'open_fav' }));
+      renderMessages(activeChat);
+      renderChats();
+      sideMenu.classList.remove('open');
+    }
+
+    function openProfile() {
+      profileOverlay.classList.add('open');
+      sideMenu.classList.remove('open');
+      if (nick) {
+        profileNick.textContent = nick;
+        profileUsername.textContent = '@' + nick.toLowerCase();
+        const me = users.find(u => u.nick === nick);
+        if (me && me.avatar) {
+          profileAvatar.style.backgroundImage = `url(${me.avatar})`;
+          profileAvatar.textContent = '';
+        } else {
+          profileAvatar.style.backgroundImage = '';
+          profileAvatar.style.background = avatarColor(nick);
+          profileAvatar.textContent = nick[0].toUpperCase();
+        }
+        sideMenuAvatar.style.backgroundImage = profileAvatar.style.backgroundImage;
+        sideMenuAvatar.style.background = profileAvatar.style.background;
+        sideMenuAvatar.textContent = profileAvatar.textContent;
+        sideMenuNick.textContent = nick;
+      }
+    }
+
+    closeProfile.onclick = () => profileOverlay.classList.remove('open');
+    openProfileBtn.onclick = openProfile;
+
+    menuBtn.onclick = (e) => {
+      e.stopPropagation();
+      sideMenu.classList.toggle('open');
+    };
+
+    sideMenu.addEventListener('click', (e) => {
+      const item = e.target.closest('.menuItem');
+      if (!item) return;
+      if (item.id === 'themeToggleItem') return;
+      const action = item.dataset.action;
+      if (action === 'profile') openProfile();
+      if (action === 'favorites') openFavorites();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!sideMenu.contains(e.target) && e.target !== menuBtn) {
+        sideMenu.classList.remove('open');
+      }
+    });
+
+    // тема
+    function applyTheme(light) {
+      document.body.classList.toggle('light', light);
+      themeSwitch.classList.toggle('on', !light);
+      localStorage.setItem('svetogram_theme', light ? 'light' : 'dark');
+    }
+    applyTheme(localStorage.getItem('svetogram_theme') === 'light');
+    themeToggleItem.onclick = () => {
+      applyTheme(!document.body.classList.contains('light'));
+    };
+
+    // обои
+    function applyWallpaper(dataUrl) {
+      if (dataUrl) {
+        messagesEl.style.backgroundImage = `url(${dataUrl})`;
+      } else {
+        messagesEl.style.backgroundImage = '';
+      }
+      localStorage.setItem('svetogram_wallpaper', dataUrl || '');
+    }
+    applyWallpaper(localStorage.getItem('svetogram_wallpaper') || '');
+    wallpaperBtn.onclick = () => wallpaperInput.click();
+    wallpaperInput.onchange = () => {
+      const file = wallpaperInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 1600;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          applyWallpaper(canvas.toDataURL('image/jpeg', 0.8));
+          wallpaperInput.value = '';
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    function connect() {
+      ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
+      ws.onopen = () => {
+        const savedToken = localStorage.getItem('svetogram_token');
+        if (savedToken) {
+          token = savedToken;
+          ws.send(JSON.stringify({ type: 'resume', token }));
+        } else {
+          nickModal.style.display = 'flex';
+        }
+      };
+
+      ws.onmessage = (e) => {
+        const data = JSON.parse(e.data);
+
+        if (data.type === 'auth_ok') {
+          nick = data.nick;
+          token = data.token;
+          localStorage.setItem('svetogram_token', token);
+          localStorage.setItem('svetogram_nick', nick);
+          nickModal.style.display = 'none';
+          msgInput.disabled = false;
+          sendBtn.disabled = false;
+          ws.send(JSON.stringify({ type: 'join', nick }));
+          ws.send(JSON.stringify({ type: 'open_fav' }));
+          msgInput.focus();
+          sideMenuNick.textContent = nick;
+          sideMenuAvatar.textContent = nick[0].toUpperCase();
+        }
+
+        if (data.type === 'auth_error') {
+          authError.textContent = data.text;
+          localStorage.removeItem('svetogram_token');
+          localStorage.removeItem('svetogram_nick');
+          nickModal.style.display = 'flex';
+        }
+
+        if (data.type === 'message') {
+          if (!histories[data.chat]) histories[data.chat] = [];
+          histories[data.chat].push(data);
+          if (data.chat === activeChat) renderMessages(activeChat);
+          renderChats();
+        }
+
+        if (data.type === 'system') {
+          if (!histories[data.chat]) histories[data.chat] = [];
+          histories[data.chat].push({ type: 'system', text: data.text });
+          if (data.chat === activeChat) renderMessages(activeChat);
+        }
+
+        if (data.type === 'users') {
+          users = data.users;
+          renderChats();
+          const me = users.find(u => u.nick === nick);
+          if (me && me.avatar) {
+            profileAvatar.style.backgroundImage = `url(${me.avatar})`;
+            profileAvatar.textContent = '';
+          } else if (nick) {
+            profileAvatar.style.backgroundImage = '';
+            profileAvatar.style.background = avatarColor(nick);
+            profileAvatar.textContent = nick[0].toUpperCase();
+          }
+        }
+
+        if (data.type === 'history') {
+          histories[data.chat] = data.messages;
+          if (data.chat === activeChat) renderMessages(activeChat);
+          renderChats();
+        }
+      };
+
+      ws.onclose = () => {
+        addSystem('Соединение потеряно');
+        msgInput.disabled = true;
+        sendBtn.disabled = true;
+      };
+    }
+
+    function sendMessage() {
+      const text = msgInput.value.trim();
+      if (!text || !ws) return;
+      ws.send(JSON.stringify({ type: 'message', chat: activeChat, text }));
+      msgInput.value = '';
+      msgInput.focus();
+    }
+
+    loginBtn.onclick = () => {
+      authError.textContent = '';
+      const login = loginInput.value.trim();
+      const pass = passInput.value;
+      if (!login || !pass) { authError.textContent = 'Введи
+    loginBtn.onclick = () => {
+      authError.textContent = '';
+      const login = loginInput.value.trim();
+      const pass = passInput.value;
+      if (!login || !pass) { authError.textContent = 'Введи юзернейм и пароль'; return; }
+      ws.send(JSON.stringify({ type: 'login', login, pass }));
+    };
+
+    registerBtn.onclick = () => {
+      authError.textContent = '';
+      const n = nickInput.value.trim();
+      const p = regPassInput.value;
+      if (!n || !p) { authError.textContent = 'Заполни юзернейм и пароль'; return; }
+      const msg = { type: 'register', nick: n, pass: p };
+      if (pendingAvatar) msg.avatar = pendingAvatar;
+      ws.send(JSON.stringify(msg));
+    };
+
+    logoutBtn.onclick = () => {
+      localStorage.removeItem('svetogram_token');
+      localStorage.removeItem('svetogram_nick');
+      location.reload();
+    };
+
+    pickAvatarBtn.onclick = () => avatarInput.click();
+    myAvatarBtn.onclick = () => avatarInput.click();
+
+    avatarInput.onchange = () => {
+      const file = avatarInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 128;
+          canvas.height = 128;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, 128, 128);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+          if (nick) {
+            ws.send(JSON.stringify({ type: 'set_avatar', avatar: dataUrl }));
+          } else {
+            pendingAvatar = dataUrl;
+            avatarPreview.style.display = 'block';
+            avatarPreview.style.backgroundImage = `url(${dataUrl})`;
+          }
+          avatarInput.value = '';
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    sendBtn.onclick = sendMessage;
+    msgInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendMessage(); });
+    searchEl.addEventListener('input', renderChats);
+
+    connect();
+  </script>
+</body>
+</html>
