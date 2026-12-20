@@ -5,7 +5,8 @@ const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
 
-let history = []; // последние 100 сообщений в памяти
+let history = [];
+let onlineUsers = new Map(); // ws -> nick
 
 const server = http.createServer((req, res) => {
   if (req.url === '/ping') {
@@ -31,11 +32,10 @@ const server = http.createServer((req, res) => {
 });
 
 const wss = new WebSocketServer({ server });
-const clients = new Map(); // ws -> nick
 
 function broadcast(data) {
   const msg = JSON.stringify(data);
-  for (const ws of clients.keys()) {
+  for (const ws of onlineUsers.keys()) {
     if (ws.readyState === 1) ws.send(msg);
   }
 }
@@ -47,16 +47,17 @@ wss.on('connection', (ws) => {
 
     if (data.type === 'join') {
       const nick = String(data.nick || 'Аноним').slice(0, 20);
-      clients.set(ws, nick);
-      broadcast({ type: 'system', text: `${nick} зашёл в чат` });
-      broadcast({ type: 'users', users: [...clients.values()] });
+      onlineUsers.set(ws, nick);
 
-      // отправить историю
+      broadcast({ type: 'users', users: [...onlineUsers.values()] });
+      broadcast({ type: 'system', text: `${nick} зашёл в чат` });
+
       ws.send(JSON.stringify({ type: 'history', messages: history }));
+      return;
     }
 
     if (data.type === 'message') {
-      const nick = clients.get(ws) || 'Аноним';
+      const nick = onlineUsers.get(ws) || 'Аноним';
       const text = String(data.text || '').slice(0, 500);
       if (!text.trim()) return;
 
@@ -69,11 +70,11 @@ wss.on('connection', (ws) => {
   });
 
   ws.on('close', () => {
-    const nick = clients.get(ws);
+    const nick = onlineUsers.get(ws);
     if (nick) {
-      clients.delete(ws);
+      onlineUsers.delete(ws);
+      broadcast({ type: 'users', users: [...onlineUsers.values()] });
       broadcast({ type: 'system', text: `${nick} вышел` });
-      broadcast({ type: 'users', users: [...clients.values()] });
     }
   });
 });
