@@ -37,7 +37,7 @@
     .chatBottomRow { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 2px; }
     .chatLast { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    #sideMenu { position: absolute; left: 0; top: 0; bottom: 0; width: 280px; background: var(--panel); z-index: 30; transform: translateX(-100%); transition: transform 0.2s; display: flex; flex-direction: column; border-right: 1px solid var(--bg); box-shadow: 2px 0 12px rgba(0,0,0,0.35); }
+    #sideMenu { position: fixed; left: 0; top: 0; bottom: 0; width: 300px; background: var(--panel); z-index: 100; transform: translateX(-100%); transition: transform 0.2s; display: flex; flex-direction: column; border-right: 1px solid var(--bg); box-shadow: 2px 0 12px rgba(0,0,0,0.35); overflow-y: auto; }
     #sideMenu.open { transform: translateX(0); }
     #sideMenuHeader { padding: 16px; border-bottom: 1px solid var(--bg); }
     #sideMenuAvatar { width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 22px; color: #fff; background: var(--accent); background-size: cover; background-position: center; margin-bottom: 8px; }
@@ -52,7 +52,7 @@
     .switch.on::after { left: 18px; }
 
     #chatArea { display: flex; flex-direction: column; min-width: 0; position: relative; }
-    #chatHeader { display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--bg); }
+    #chatHeader { display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--bg); position: relative; }
     #chatHeader .avatar { width: 40px; height: 40px; font-size: 16px; }
     #chatHeader .info { flex: 1; min-width: 0; }
     #chatHeader .name { font-size: 15px; font-weight: 600; }
@@ -60,6 +60,22 @@
     #chatHeader .actions { display: flex; gap: 4px; }
     #chatHeader .actions button { width: 34px; height: 34px; border-radius: 50%; border: none; background: transparent; color: var(--muted); font-size: 17px; cursor: pointer; }
     #chatHeader .actions button:hover { background: var(--panel-2); }
+
+    /* меню три точки */
+    #chatMenu {
+      position: absolute; top: 54px; right: 12px; width: 240px;
+      background: var(--panel); border: 1px solid var(--panel-2);
+      border-radius: 10px; z-index: 120; display: none;
+      flex-direction: column; overflow: hidden;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.45);
+    }
+    #chatMenu.open { display: flex; }
+    .chatMenuItem {
+      padding: 10px 14px; font-size: 14px; cursor: pointer;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .chatMenuItem:hover { background: var(--panel-2); }
+    .chatMenuItem.danger { color: #ff6b6b; }
 
     #messages { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 6px; background: var(--bg); background-size: cover; background-position: center; }
     .system { align-self: center; font-size: 12px; color: var(--muted); background: rgba(255,255,255,0.05); padding: 4px 12px; border-radius: 12px; }
@@ -79,7 +95,7 @@
     #sendBtn { width: 40px; height: 40px; border-radius: 50%; border: none; background: transparent; color: var(--accent-2); font-size: 20px; cursor: pointer; }
     #sendBtn:disabled { opacity: 0.4; cursor: default; }
 
-    #profileOverlay { position: absolute; inset: 0; background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 40; }
+    #profileOverlay { position: absolute; inset: 0; background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 140; }
     #profileOverlay.open { display: flex; }
     #profileCard { width: 360px; background: var(--panel); border-radius: 14px; border: 1px solid var(--panel-2); display: flex; flex-direction: column; overflow: hidden; }
     #profileCardHeader { display: flex; justify-content: flex-end; padding: 10px; }
@@ -96,7 +112,7 @@
     .profileSection .label { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
     .profileSection .value { font-size: 14px; }
 
-    #nickModal { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; justify-content: center; align-items: center; z-index: 50; }
+    #nickModal { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; justify-content: center; align-items: center; z-index: 200; }
     #nickBox { background: var(--panel); padding: 24px; border-radius: 14px; width: 360px; text-align: center; border: 1px solid var(--panel-2); }
     #nickBox h2 { margin: 0 0 14px; font-size: 20px; }
     #nickBox input { width: 100%; padding: 10px 14px; margin: 6px 0; border-radius: 10px; border: 1px solid var(--panel-2); background: var(--bg); color: var(--text); outline: none; font-size: 15px; }
@@ -124,7 +140,6 @@
         <div class="menuItem" data-action="profile"><span class="icon">👤</span> Мой профиль</div>
         <div class="menuItem" data-action="favorites"><span class="icon">🔖</span> Избранное</div>
         <div class="menuItem" data-action="contacts"><span class="icon">👥</span> Контакты</div>
-        <div class="menuItem" data-action="calls"><span class="icon">📞</span> Звонки</div>
         <div class="menuItem" data-action="settings"><span class="icon">⚙</span> Настройки</div>
         <div class="menuItem" id="themeToggleItem">
           <span class="icon">🌙</span> Ночной режим
@@ -141,9 +156,17 @@
           <div class="status" id="onlineStatus">онлайн: 0</div>
         </div>
         <div class="actions">
-          <button title="Позвонить">📞</button>
           <button title="Поиск">🔍</button>
-          <button id="openProfileBtn" title="Профиль">👤</button>
+          <button id="chatMenuBtn" title="Меню чата">⋮</button>
+        </div>
+
+        <div id="chatMenu">
+          <div class="chatMenuItem" id="cmNotify">🔔 Уведомления: вкл</div>
+          <div class="chatMenuItem" id="cmProfile">👤 Показать профиль</div>
+          <div class="chatMenuItem" id="cmWallpaper">🖼 Установить обои</div>
+          <div class="chatMenuItem" id="cmCopyBan">🚫 Запретить копирование: выкл</div>
+          <div class="chatMenuItem" id="cmClear">🧹 Очистить историю</div>
+          <div class="chatMenuItem danger" id="cmDelete">🗑 Удалить чат</div>
         </div>
       </div>
 
@@ -218,6 +241,8 @@
     let activeChat = 'general';
     let histories = {};
     let pendingAvatar = null;
+    let notifyEnabled = true;
+    let copyBlocked = false;
 
     const messagesEl = document.getElementById('messages');
     const chatListEl = document.getElementById('chatList');
@@ -253,7 +278,41 @@
     const wallpaperInput = document.getElementById('wallpaperInput');
     const profileOverlay = document.getElementById('profileOverlay');
     const closeProfile = document.getElementById('closeProfile');
-    const openProfileBtn = document.getElementById('openProfileBtn');
+    const chatMenuBtn = document.getElementById('chatMenuBtn');
+    const chatMenu = document.getElementById('chatMenu');
+    const cmNotify = document.getElementById('cmNotify');
+    const cmProfile = document.getElementById('cmProfile');
+    const cmWallpaper = document.getElementById('cmWallpaper');
+    const cmCopyBan = document.getElementById('cmCopyBan');
+    const cmClear = document.getElementById('cmClear');
+    const cmDelete = document.getElementById('cmDelete');
+
+    // ===== Звук уведомления =====
+    let audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) {
+        try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function notifySound() {
+      if (!notifyEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, now);
+      osc.frequency.exponentialRampToValueAtTime(1320, now + 0.08);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.25);
+    }
+    window.addEventListener('pointerdown', initAudio, { once: true });
 
     function avatarColor(name) {
       const colors = ['#e57373','#f06292','#ba68c8','#9575cd','#7986cb','#64b5f6','#4fc3f7','#4db6ac','#81c784','#ffb74d'];
@@ -308,7 +367,7 @@
         row.appendChild(makeAvatarEl(u.nick));
         const meta = document.createElement('div');
         meta.className = 'chatMeta';
-        meta.innerHTML = `<div class="chatTopRow"><div class="chatName">${u.nick}</div><div class="chatTime">в сети</div></div>
+        meta.innerHTML = `<div class="chatTopRow"><div class="chatName">@${u.nick}</div><div class="chatTime">в сети</div></div>
           <div class="chatBottomRow"><div class="chatLast">в сети</div></div>`;
         row.appendChild(meta);
         row.onclick = () => openChat(key, u.nick);
@@ -332,7 +391,7 @@
       if (!own) {
         const n = document.createElement('div');
         n.className = 'msgNick';
-        n.textContent = from;
+        n.textContent = '@' + from;
         row.appendChild(n);
       }
       const bubble = document.createElement('div');
@@ -372,7 +431,7 @@
         headerAvatar.style.background = 'var(--accent)';
         headerAvatar.textContent = 'С';
       } else {
-        headerName.textContent = title || 'Личный чат';
+        headerName.textContent = '@' + title;
         const u = getUserByNick(title);
         headerAvatar.style.backgroundImage = '';
         if (u && u.avatar) {
@@ -387,6 +446,7 @@
       renderMessages(chatKey);
       renderChats();
       sideMenu.classList.remove('open');
+      chatMenu.classList.remove('open');
     }
 
     function openFavorites() {
@@ -399,13 +459,15 @@
       renderMessages(activeChat);
       renderChats();
       sideMenu.classList.remove('open');
+      chatMenu.classList.remove('open');
     }
 
     function openProfile() {
       profileOverlay.classList.add('open');
       sideMenu.classList.remove('open');
+      chatMenu.classList.remove('open');
       if (nick) {
-        profileNick.textContent = nick;
+        profileNick.textContent = '@' + nick;
         profileUsername.textContent = '@' + nick.toLowerCase();
         const me = users.find(u => u.nick === nick);
         if (me && me.avatar) {
@@ -419,16 +481,16 @@
         sideMenuAvatar.style.backgroundImage = profileAvatar.style.backgroundImage;
         sideMenuAvatar.style.background = profileAvatar.style.background;
         sideMenuAvatar.textContent = profileAvatar.textContent;
-        sideMenuNick.textContent = nick;
+        sideMenuNick.textContent = '@' + nick;
       }
     }
 
     closeProfile.onclick = () => profileOverlay.classList.remove('open');
-    openProfileBtn.onclick = openProfile;
 
     menuBtn.onclick = (e) => {
       e.stopPropagation();
       sideMenu.classList.toggle('open');
+      chatMenu.classList.remove('open');
     };
 
     sideMenu.addEventListener('click', (e) => {
@@ -440,11 +502,54 @@
       if (action === 'favorites') openFavorites();
     });
 
+    chatMenuBtn.onclick = (e) => {
+      e.stopPropagation();
+      chatMenu.classList.toggle('open');
+      sideMenu.classList.remove('open');
+    };
+
     document.addEventListener('click', (e) => {
-      if (!sideMenu.contains(e.target) && e.target !== menuBtn) {
-        sideMenu.classList.remove('open');
-      }
+      if (!sideMenu.contains(e.target) && e.target !== menuBtn) sideMenu.classList.remove('open');
+      if (!chatMenu.contains(e.target) && e.target !== chatMenuBtn) chatMenu.classList.remove('open');
     });
+
+    cmNotify.onclick = () => {
+      notifyEnabled = !notifyEnabled;
+      cmNotify.textContent = (notifyEnabled ? '🔔' : '🔕') + ' Уведомления: ' + (notifyEnabled ? 'вкл' : 'выкл');
+      chatMenu.classList.remove('open');
+    };
+
+    cmProfile.onclick = () => openProfile();
+
+    cmWallpaper.onclick = () => {
+      wallpaperInput.click();
+      chatMenu.classList.remove('open');
+    };
+
+    cmCopyBan.onclick = () => {
+      copyBlocked = !copyBlocked;
+      cmCopyBan.textContent = (copyBlocked ? '✅' : '🚫') + ' Запретить копирование: ' + (copyBlocked ? 'вкл' : 'выкл');
+      messagesEl.style.userSelect = copyBlocked ? 'none' : 'text';
+      chatMenu.classList.remove('open');
+    };
+
+    cmClear.onclick = () => {
+      if (!confirm('Очистить историю этого чата?')) return;
+      histories[activeChat] = [];
+      renderMessages(activeChat);
+      chatMenu.classList.remove('open');
+    };
+
+    cmDelete.onclick = () => {
+      if (!confirm('Удалить чат?')) return;
+      if (activeChat.startsWith('dm:') || activeChat.startsWith('fav:')) {
+        histories[activeChat] = [];
+        openChat('general');
+      } else {
+        alert('Общий чат удалить нельзя');
+      }
+      chatMenu.classList.remove('open');
+    };
 
     function applyTheme(light) {
       document.body.classList.toggle('light', light);
@@ -511,7 +616,7 @@
           ws.send(JSON.stringify({ type: 'join', nick }));
           ws.send(JSON.stringify({ type: 'open_fav' }));
           msgInput.focus();
-          sideMenuNick.textContent = nick;
+          sideMenuNick.textContent = '@' + nick;
           sideMenuAvatar.textContent = nick[0].toUpperCase();
         }
 
@@ -527,6 +632,7 @@
           histories[data.chat].push(data);
           if (data.chat === activeChat) renderMessages(activeChat);
           renderChats();
+          if (data.from !== nick) notifySound();
         }
 
         if (data.type === 'system') {
@@ -626,7 +732,6 @@
     };
 
     sendBtn.onclick = sendMessage;
-        sendBtn.onclick = sendMessage;
     msgInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendMessage(); });
     searchEl.addEventListener('input', renderChats);
 
