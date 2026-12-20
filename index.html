@@ -626,4 +626,11 @@
     };
 
     sendBtn.onclick = sendMessage;
-    msgInput.addEventListener('keydown', e => { if (e.key
+        sendBtn.onclick = sendMessage;
+    msgInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendMessage(); });
+    searchEl.addEventListener('input', renderChats);
+
+    connect();
+  </script>
+</body>
+</html>
