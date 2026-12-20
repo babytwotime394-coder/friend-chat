@@ -1,5 +1,22 @@
 const http = require('http');
 const fs = require('fs');
+function loadAccounts() {
+  try {
+    if (fs.existsSync(ACCOUNTS_FILE)) {
+      const raw = fs.readFileSync(ACCOUNTS_FILE, 'utf8');
+      const obj = JSON.parse(raw);
+      for (const [k, v] of Object.entries(obj)) accounts.set(k, v);
+    }
+  } catch (e) { console.error('Ошибка загрузки аккаунтов', e); }
+}
+
+function saveAccounts() {
+  try {
+    const obj = {};
+    for (const [k, v] of accounts.entries()) obj[k] = v;
+    fs.writeFileSync(ACCOUNTS_FILE, JSON.stringify(obj), 'utf8');
+  } catch (e) { console.error('Ошибка сохранения аккаунтов', e); }
+}
 const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
