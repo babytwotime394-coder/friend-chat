@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Чат для друзей</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #17212b;
+      color: #eee;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    #app {
+      width: 400px;
+      height: 600px;
+      background: #0e1621;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid #2b3a4a;
+    }
+    #header {
+      padding: 12px;
+      background: #17212b;
+      font-weight: bold;
+      border-bottom: 1px solid #2b3a4a;
+    }
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .msg {
+      background: #182533;
+      padding: 6px 10px;
+      border-radius: 8px;
+      max-width: 80%;
+      word-wrap: break-word;
+      font-size: 14px;
+    }
+    .msg b { color: #5eb5f7; }
+    .system {
+      font-size: 12px;
+      color: #888;
+      text-align: center;
+    }
+    #inputArea {
+      display: flex;
+      padding: 8px;
+      background: #17212b;
+      border-top: 1px solid #2b3a4a;
+    }
+    #msgInput {
+      flex: 1;
+      padding: 8px;
+      border: none;
+      border-radius: 8px;
+      background: #0e1621;
+      color: #eee;
+      outline: none;
+    }
+    #sendBtn {
+      margin-left: 8px;
+      padding: 8px 14px;
+      border: none;
+      border-radius: 8px;
+      background: #2b5278;
+      color: #fff;
+      cursor: pointer;
+    }
+    #nickModal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    #nickBox {
+      background: #17212b;
+      padding: 20px;
+      border-radius: 12px;
+      width: 300px;
+      text-align: center;
+    }
+    #nickInput {
+      width: 100%;
+      padding: 8px;
+      margin: 10px 0;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+    }
+    #nickBtn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 8px;
+      background: #2b5278;
+      color: #fff;
+      cursor: pointer;
+      width: 100%;
+    }
+    #users {
+      font-size: 12px;
+      color: #aaa;
+      padding: 4px 10px;
+      border-bottom: 1px solid #2b3a4a;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="header">Чат для друзей</div>
+    <div id="users"></div>
+    <div id="messages"></div>
+    <div id="inputArea">
+      <input id="msgInput" placeholder="Сообщение..." disabled>
+      <button id="sendBtn" disabled>Отправить</button>
+    </div>
+  </div>
+
+  <div id="nickModal">
+    <div id="nickBox">
+      <h3>Как тебя звать?</h3>
+      <input id="nickInput" placeholder="Ник">
+      <button id="nickBtn">Войти</button>
+    </div>
+  </div>
+
+  <script>
+    let ws = null;
+    let nick = '';
+
+    const messagesEl = document.getElementById('messages');
+    const usersEl = document.getElementById('users');
+    const msgInput = document.getElementById('msgInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const nickModal = document.getElementById('nickModal');
+    const nickInput = document.getElementById('nickInput');
+    const nickBtn = document.getElementById('nickBtn');
+
+    function addMessage(text, isSystem = false, nickName = '') {
+      const div = document.createElement('div');
+      if (isSystem) {
+        div.className = 'system';
+        div.textContent = text;
+      } else {
+        div.className = 'msg';
+        div.innerHTML = `<b>${nickName}:</b> ${text}`;
+      }
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function connect() {
+      ws = new WebSocket(`ws://${location.host}`);
+      ws.onopen = () => {
+        ws.send(JSON.stringify({ type: 'join', nick }));
+        msgInput.disabled = false;
+        sendBtn.disabled = false;
+        msgInput.focus();
+      };
+      ws.onmessage = (e) => {
+        const data = JSON.parse(e.data);
+        if (data.type === 'message') addMessage(data.text, false, data.nick);
+        if (data.type === 'system') addMessage(data.text, true);
+        if (data.type === 'users') usersEl.textContent = 'Онлайн: ' + data.users.join(', ');
+      };
+      ws.onclose = () => {
+        addMessage('Соединение потеряно', true);
+        msgInput.disabled = true;
+        sendBtn.disabled = true;
+      };
+    }
+
+    function sendMessage() {
+      const text = msgInput.value.trim();
+      if (!text || !ws) return;
+      ws.send(JSON.stringify({ type: 'message', text }));
+      msgInput.value = '';
+      msgInput.focus();
+    }
+
+    nickBtn.onclick = () => {
+      nick = nickInput.value.trim() || 'Аноним';
+      nickModal.style.display = 'none';
+      connect();
+    };
+
+    nickInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') nickBtn.click();
+    });
+
+    sendBtn.onclick = sendMessage;
+    msgInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') sendMessage();
+    });
+  </script>
+</body>
+</html>
