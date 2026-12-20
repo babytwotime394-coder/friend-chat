@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 const server = http.createServer((req, res) => {
   if (req.url === '/' || req.url === '/index.html') {
@@ -66,4 +66,9 @@ wss.on('connection', (ws) => {
 
 server.listen(PORT, () => {
   console.log(`Сервер запущен: http://localhost:${PORT}`);
+});process.on('uncaughtException', (err) => {
+  console.error('Uncaught:', err);
+});
+process.on('unhandledRejection', (err) => {
+  console.error('Unhandled:', err);
 });
