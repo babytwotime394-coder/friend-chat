@@ -1,5 +1,17 @@
 const http = require('http');
 const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { WebSocketServer } = require('ws');
+
+const PORT = process.env.PORT || 3000;
+const ACCOUNTS_FILE = path.join(__dirname, 'accounts.json');
+
+let history = [];
+let online = new Map(); // ws -> username
+const accounts = new Map(); // username -> { email, passHash, avatar }
+const sessions = new Map(); // token -> username
+
 function loadAccounts() {
   try {
     if (fs.existsSync(ACCOUNTS_FILE)) {
@@ -17,38 +29,17 @@ function saveAccounts() {
     fs.writeFileSync(ACCOUNTS_FILE, JSON.stringify(obj), 'utf8');
   } catch (e) { console.error('Ошибка сохранения аккаунтов', e); }
 }
-const path = require('path');
-const crypto = require('crypto');
-const { WebSocketServer } = require('ws');
-
-const PORT = process.env.PORT || 3000;
-
-let history = [];
-let online = new Map(); // ws -> nick
-const accounts = new Map(); // nick -> { passHash, avatar }
-const sessions = new Map(); // token -> nick
 
 const server = http.createServer((req, res) => {
-  if (req.url === '/ping') {
-    res.writeHead(200);
-    res.end('pong');
-    return;
-  }
+  if (req.url === '/ping') { res.writeHead(200); res.end('pong'); return; }
   if (req.url === '/' || req.url === '/index.html') {
     const file = path.join(__dirname, 'index.html');
     fs.readFile(file, (err, data) => {
-      if (err) {
-        res.writeHead(500);
-        res.end('Ошибка чтения index.html');
-        return;
-      }
+      if (err) { res.writeHead(500); res.end('Ошибка чтения index.html'); return; }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(data);
     });
-  } else {
-    res.writeHead(404);
-    res.end('Not found');
-  }
+  } else { res.writeHead(404); res.end('Not found'); }
 });
 
 const wss = new WebSocketServer({ server });
@@ -61,24 +52,27 @@ function dmKey(a, b) {
   return 'dm:' + [a, b].sort().join('|');
 }
 
+function findUsernameByLogin(login) {
+  const l = String(login || '').trim().toLowerCase();
+  if (!l) return null;
+  for (const [nick, acc] of accounts.entries()) {
+    if (nick.toLowerCase() === l || (acc.email && acc.email.toLowerCase() === l)) return nick;
+  }
+  return null;
+}
+
 function publicUser(nick) {
   const acc = accounts.get(nick);
-  return {
-    nick,
-    avatar: acc && acc.avatar ? acc.avatar : null
-  };
+  return { nick, avatar: acc && acc.avatar ? acc.avatar : null };
 }
 
 function broadcastAll(data) {
   const msg = JSON.stringify(data);
-  for (const ws of online.keys()) {
-    if (ws.readyState === 1) ws.send(msg);
-  }
+  for (const ws of online.keys()) if (ws.readyState === 1) ws.send(msg);
 }
 
 function broadcastUsers() {
-  const list = [...online.values()].map(publicUser);
-  broadcastAll({ type: 'users', users: list });
+  broadcastAll({ type: 'users', users: [...online.values()].map(publicUser) });
 }
 
 wss.on('connection', (ws) => {
@@ -88,14 +82,21 @@ wss.on('connection', (ws) => {
 
     if (data.type === 'register') {
       const nick = String(data.nick || '').trim().slice(0, 20);
+      const email = String(data.email || '').trim().slice(0, 100);
       const pass = String(data.pass || '');
-      if (nick.length < 2) return ws.send(JSON.stringify({ type: 'auth_error', text: 'Ник слишком короткий' }));
+      if (nick.length < 2) return ws.send(JSON.stringify({ type: 'auth_error', text: 'Юзернейм слишком короткий' }));
+      if (!email.includes('@')) return ws.send(JSON.stringify({ type: 'auth_error', text: 'Некорректная почта' }));
       if (pass.length < 3) return ws.send(JSON.stringify({ type: 'auth_error', text: 'Пароль минимум 3 символа' }));
 
-      if (accounts.has(nick)) {
-        return ws.send(JSON.stringify({ type: 'auth_error', text: 'Этот ник уже занят' }));
+      if (accounts.has(nick)) return ws.send(JSON.stringify({ type: 'auth_error', text: 'Юзернейм занят' }));
+      for (const acc of accounts.values()) {
+        if (acc.email && acc.email.toLowerCase() === email.toLowerCase())
+          return ws.send(JSON.stringify({ type: 'auth_error', text: 'Почта уже используется' }));
       }
-      accounts.set(nick, { passHash: hash(pass), avatar: data.avatar || null });
+
+      accounts.set(nick, { email, passHash: hash(pass), avatar: data.avatar || null });
+      saveAccounts();
+
       const token = crypto.randomBytes(16).toString('hex');
       sessions.set(token, nick);
       ws.send(JSON.stringify({ type: 'auth_ok', nick, token }));
@@ -103,11 +104,13 @@ wss.on('connection', (ws) => {
     }
 
     if (data.type === 'login') {
-      const nick = String(data.nick || '').trim().slice(0, 20);
+      const login = String(data.login || '').trim();
       const pass = String(data.pass || '');
+      const nick = findUsernameByLogin(login);
+      if (!nick) return ws.send(JSON.stringify({ type: 'auth_error', text: 'Аккаунт не найден' }));
       const acc = accounts.get(nick);
-      if (!acc) return ws.send(JSON.stringify({ type: 'auth_error', text: 'Нет такого пользователя' }));
       if (acc.passHash !== hash(pass)) return ws.send(JSON.stringify({ type: 'auth_error', text: 'Неверный пароль' }));
+
       const token = crypto.randomBytes(16).toString('hex');
       sessions.set(token, nick);
       ws.send(JSON.stringify({ type: 'auth_ok', nick, token }));
@@ -138,6 +141,7 @@ wss.on('connection', (ws) => {
       const from = online.get(ws) || 'Аноним';
       const text = String(data.text || '').slice(0, 500);
       if (!text.trim()) return;
+
       const chat = data.chat === 'general' ? 'general' : data.chat;
       const msg = { type: 'message', chat, from, text, time: Date.now() };
       history.push(msg);
@@ -171,6 +175,7 @@ wss.on('connection', (ws) => {
       const acc = accounts.get(nick);
       if (acc) {
         acc.avatar = data.avatar || null;
+        saveAccounts();
         broadcastUsers();
       }
     }
@@ -186,6 +191,7 @@ wss.on('connection', (ws) => {
   });
 });
 
+loadAccounts();
 server.listen(PORT, () => {
   console.log(`Светограм запущен: http://localhost:${PORT}`);
 });
