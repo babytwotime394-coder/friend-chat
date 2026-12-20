@@ -1,12 +1,15 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
 
 let history = [];
-let onlineUsers = new Map(); // ws -> nick
+let online = new Map(); // ws -> nick
+const accounts = new Map(); // nick -> { passHash, avatar }
+const sessions = new Map(); // token -> nick
 
 const server = http.createServer((req, res) => {
   if (req.url === '/ping') {
@@ -33,11 +36,32 @@ const server = http.createServer((req, res) => {
 
 const wss = new WebSocketServer({ server });
 
-function broadcast(data) {
+function hash(pass) {
+  return crypto.createHash('sha256').update(String(pass)).digest('hex');
+}
+
+function dmKey(a, b) {
+  return 'dm:' + [a, b].sort().join('|');
+}
+
+function publicUser(nick) {
+  const acc = accounts.get(nick);
+  return {
+    nick,
+    avatar: acc && acc.avatar ? acc.avatar : null
+  };
+}
+
+function broadcastAll(data) {
   const msg = JSON.stringify(data);
-  for (const ws of onlineUsers.keys()) {
+  for (const ws of online.keys()) {
     if (ws.readyState === 1) ws.send(msg);
   }
+}
+
+function broadcastUsers() {
+  const list = [...online.values()].map(publicUser);
+  broadcastAll({ type: 'users', users: list });
 }
 
 wss.on('connection', (ws) => {
@@ -45,36 +69,102 @@ wss.on('connection', (ws) => {
     let data;
     try { data = JSON.parse(raw); } catch { return; }
 
+    if (data.type === 'register') {
+      const nick = String(data.nick || '').trim().slice(0, 20);
+      const pass = String(data.pass || '');
+      if (nick.length < 2) return ws.send(JSON.stringify({ type: 'auth_error', text: 'Ник слишком короткий' }));
+      if (pass.length < 3) return ws.send(JSON.stringify({ type: 'auth_error', text: 'Пароль минимум 3 символа' }));
+
+      if (accounts.has(nick)) {
+        return ws.send(JSON.stringify({ type: 'auth_error', text: 'Этот ник уже занят' }));
+      }
+      accounts.set(nick, { passHash: hash(pass), avatar: data.avatar || null });
+      const token = crypto.randomBytes(16).toString('hex');
+      sessions.set(token, nick);
+      ws.send(JSON.stringify({ type: 'auth_ok', nick, token }));
+      return;
+    }
+
+    if (data.type === 'login') {
+      const nick = String(data.nick || '').trim().slice(0, 20);
+      const pass = String(data.pass || '');
+      const acc = accounts.get(nick);
+      if (!acc) return ws.send(JSON.stringify({ type: 'auth_error', text: 'Нет такого пользователя' }));
+      if (acc.passHash !== hash(pass)) return ws.send(JSON.stringify({ type: 'auth_error', text: 'Неверный пароль' }));
+      const token = crypto.randomBytes(16).toString('hex');
+      sessions.set(token, nick);
+      ws.send(JSON.stringify({ type: 'auth_ok', nick, token }));
+      return;
+    }
+
+    if (data.type === 'resume') {
+      const nick = sessions.get(String(data.token || ''));
+      if (!nick) return ws.send(JSON.stringify({ type: 'auth_error', text: 'Сессия истекла, войди заново' }));
+      ws.send(JSON.stringify({ type: 'auth_ok', nick, token: data.token }));
+      return;
+    }
+
     if (data.type === 'join') {
       const nick = String(data.nick || 'Аноним').slice(0, 20);
-      onlineUsers.set(ws, nick);
-
-      broadcast({ type: 'users', users: [...onlineUsers.values()] });
-      broadcast({ type: 'system', text: `${nick} зашёл в чат` });
-
-      ws.send(JSON.stringify({ type: 'history', messages: history }));
+      online.set(ws, nick);
+      broadcastUsers();
+      broadcastAll({ type: 'system', chat: 'general', text: `${nick} зашёл в чат` });
+      ws.send(JSON.stringify({
+        type: 'history',
+        chat: 'general',
+        messages: history.filter(m => m.chat === 'general').slice(-100)
+      }));
       return;
     }
 
     if (data.type === 'message') {
-      const nick = onlineUsers.get(ws) || 'Аноним';
+      const from = online.get(ws) || 'Аноним';
       const text = String(data.text || '').slice(0, 500);
       if (!text.trim()) return;
-
-      const msg = { type: 'message', nick, text, time: Date.now() };
+      const chat = data.chat === 'general' ? 'general' : data.chat;
+      const msg = { type: 'message', chat, from, text, time: Date.now() };
       history.push(msg);
-      if (history.length > 100) history.shift();
+      if (history.length > 500) history.shift();
 
-      broadcast(msg);
+      if (chat === 'general') {
+        broadcastAll(msg);
+      } else {
+        const recipients = new Set(chat.replace('dm:', '').split('|'));
+        for (const [sock, n] of online.entries()) {
+          if (recipients.has(n) && sock.readyState === 1) sock.send(JSON.stringify(msg));
+        }
+      }
+    }
+
+    if (data.type === 'open_dm') {
+      const from = online.get(ws);
+      const to = String(data.to || '');
+      if (!from || !to || from === to) return;
+      const chat = dmKey(from, to);
+      ws.send(JSON.stringify({
+        type: 'history',
+        chat,
+        messages: history.filter(m => m.chat === chat).slice(-100)
+      }));
+    }
+
+    if (data.type === 'set_avatar') {
+      const nick = online.get(ws);
+      if (!nick) return;
+      const acc = accounts.get(nick);
+      if (acc) {
+        acc.avatar = data.avatar || null;
+        broadcastUsers();
+      }
     }
   });
 
   ws.on('close', () => {
-    const nick = onlineUsers.get(ws);
+    const nick = online.get(ws);
     if (nick) {
-      onlineUsers.delete(ws);
-      broadcast({ type: 'users', users: [...onlineUsers.values()] });
-      broadcast({ type: 'system', text: `${nick} вышел` });
+      online.delete(ws);
+      broadcastUsers();
+      broadcastAll({ type: 'system', chat: 'general', text: `${nick} вышел` });
     }
   });
 });
