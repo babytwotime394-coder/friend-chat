@@ -289,13 +289,16 @@
         const data = JSON.parse(e.data);
 
         if (data.type === 'auth_ok') {
-          nick = data.nick;
-          token = data.token;
-          localStorage.setItem('svetogram_token', token);
-          localStorage.setItem('svetogram_nick', nick);
-          nickModal.style.display = 'none';
-          ws.send(JSON.stringify({ type: 'join', nick }));
-        }
+  nick = data.nick;
+  token = data.token;
+  localStorage.setItem('svetogram_token', token);
+  localStorage.setItem('svetogram_nick', nick);
+  nickModal.style.display = 'none';
+  msgInput.disabled = false;
+  sendBtn.disabled = false;
+  ws.send(JSON.stringify({ type: 'join', nick }));
+  msgInput.focus();
+}
 
         if (data.type === 'auth_error') {
           authError.textContent = data.text;
